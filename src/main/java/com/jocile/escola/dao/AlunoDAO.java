@@ -1,7 +1,6 @@
 package com.jocile.escola.dao;
 
 import com.jocile.escola.entidades.Aluno;
-import com.jocile.escola.visao.FrCadAluno;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.util.ArrayList;
@@ -33,12 +32,16 @@ public class AlunoDAO extends DAO {
         try {
             f = new FileReader("Alunos.txt");
         } catch (FileNotFoundException ex) {
-            Logger.getLogger(FrCadAluno.class.getName()).log(Level.SEVERE, null, ex);
+            //Sem o arquivo, o programa começa com a lista vazia
+            Logger.getLogger(AlunoDAO.class.getName()).log(Level.INFO, "Alunos.txt não encontrado: a lista começa vazia");
+            return;
         }
         Scanner arquivo = new Scanner(f);
         arquivo.useDelimiter("\n");//lendo a linha
 
-        String cabecalho = arquivo.next();
+        if (arquivo.hasNext()) {
+            arquivo.next();//pula o cabeçalho
+        }
         while (arquivo.hasNext()) {
             String linhaLida = arquivo.next();
             Aluno a = new Aluno();
@@ -55,13 +58,24 @@ public class AlunoDAO extends DAO {
      * @param a Aluno
      * @return verdadeiro se confirmado
      */
-    protected boolean save(Aluno a) {
+    public boolean save(Aluno a) {
         this.lista.add(a);
-
-        //Criar texto CSV
-        String txt = this.listaDeAlunosCSV();
-        super.save(txt);
+        this.gravar();
         return true;
+    }
+
+    /**
+     * Grava no arquivo a lista como está agora
+     */
+    public void gravar() {
+        super.save(this.listaDeAlunosCSV());
+    }
+
+    /**
+     * @return a lista de alunos carregada do arquivo
+     */
+    public List<Aluno> getLista() {
+        return this.lista;
     }
 
     /**
@@ -71,9 +85,7 @@ public class AlunoDAO extends DAO {
      * @return Texto com a lista de alunos
      */
     public String listaDeAlunosCSV() {
-        String txt = "";
-        Aluno aluno = new Aluno();
-        aluno.cabecalho();
+        String txt = new Aluno().cabecalho();
         for (int i = 0; i <= this.lista.size() - 1; i++) {
             Aluno a = this.lista.get(i);
             txt = txt + a.atributosCSV();
