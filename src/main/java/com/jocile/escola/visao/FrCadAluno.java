@@ -4,10 +4,7 @@ import com.jocile.escola.dao.AlunoDAO;
 import com.jocile.escola.entidades.Aluno;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -15,7 +12,7 @@ import javax.swing.JOptionPane;
 
 public class FrCadAluno extends javax.swing.JFrame {
 
-    private ArrayList<Aluno> lista;
+    private List<Aluno> lista;//a mesma lista do repositorio
     private int novoOuEditar;//=0 caso seja clicado no botão Novo ou =1 no editar
     private int indiceDeEdicao;
     private AlunoDAO repositorio = new AlunoDAO();
@@ -25,7 +22,7 @@ public class FrCadAluno extends javax.swing.JFrame {
 
         novoOuEditar = 0;
         indiceDeEdicao = -1;
-        lista = new ArrayList<>();
+        lista = this.repositorio.getLista();
         this.resetarCampos(false);
         //this.loadArquivoAlunos("Alunos.txt");
         //edtResultado.setText(this.mostrarLista());
@@ -95,6 +92,14 @@ public class FrCadAluno extends javax.swing.JFrame {
         }
 
         a.setMatricula(edtMatricula.getText());
+
+        //Testa se o campo ano de ingresso foi preenchido
+        String anoLido = edtAnoDeIngresso.getText();
+        if (!anoLido.isEmpty()) {
+            a.setAnoDeIngresso(Integer.parseInt(anoLido));
+        } else {
+            JOptionPane.showMessageDialog(this, "Campo Ano de ingresso obrigatório. ");
+        }
         return a;
     }
 
@@ -117,35 +122,6 @@ public class FrCadAluno extends javax.swing.JFrame {
             Logger.getLogger(FrCadAluno.class.getName()).log(Level.SEVERE, null, ex);
         }
 
-    }
-
-    public String criarListaCSV() {
-        String txt = "";
-        Aluno aluno = new Aluno();
-        aluno.cabecalho();
-        for (int i = 0; i <= this.lista.size() - 1; i++) {
-            Aluno a = this.lista.get(i);
-            txt = txt + a.atributosCSV();
-        }
-        return txt;
-    }
-
-    public void salvarAlunos(String txt) {
-        FileWriter arq = null;
-        try {
-            arq = new FileWriter("Alunos.txt");
-            PrintWriter gravaArq = new PrintWriter(arq);
-            gravaArq.print(txt);
-            arq.close();
-        } catch (IOException ex) {
-            Logger.getLogger(FrCadAluno.class.getName()).log(Level.SEVERE, null, ex);
-        } finally {
-            try {
-                arq.close();
-            } catch (IOException ex) {
-                Logger.getLogger(FrCadAluno.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
     }
 
     /**
@@ -394,8 +370,8 @@ public class FrCadAluno extends javax.swing.JFrame {
         //Preenchendo o objeto aluno
         Aluno a = this.copiarCamposParaLista();
 
-        if (novoOuEditar == 0) { //Inserir o aluno na lista           
-            this.lista.add(a);
+        if (novoOuEditar == 0) { //Inserir o aluno na lista e gravar
+            this.repositorio.save(a);
         } else if (novoOuEditar == 1) {//Atualização de um registro            
             Aluno b = this.lista.get(indiceDeEdicao);
             b.setNome(a.getNome());
@@ -403,13 +379,12 @@ public class FrCadAluno extends javax.swing.JFrame {
             b.setIdade(a.getIdade());
             b.setMatricula(a.getMatricula());
             b.setAnoDeIngresso(a.getAnoDeIngresso());
+            this.repositorio.gravar();
         }
 
         //mostra o resultado
         edtResultado.setText(this.mostrarLista());
         this.resetarCampos(false);
-        String txt = this.criarListaCSV();
-        this.salvarAlunos(txt);
     }//GEN-LAST:event_btnSalvarActionPerformed
 
     private void edtNomeKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_edtNomeKeyReleased
@@ -450,6 +425,11 @@ public class FrCadAluno extends javax.swing.JFrame {
         //Pesquisar na minha lista quem tem a matricula informada.
         indiceDeEdicao = this.pesquisarAluno(matriculaInformada);
 
+        if (indiceDeEdicao < 0) {
+            JOptionPane.showMessageDialog(this, "Matrícula não encontrada");
+            return;
+        }
+
         //Fazer a edição do aluno
         this.copiarDaListaParaCampos(indiceDeEdicao);
         this.hideShowCampos(true);
@@ -461,7 +441,13 @@ public class FrCadAluno extends javax.swing.JFrame {
 
         int index = this.pesquisarAluno(matriculaInformada);
 
-        this.lista.remove(index);
+        if (index < 0) {
+            JOptionPane.showMessageDialog(this, "Matrícula não encontrada");
+            return;
+        }
+
+        //Remove da lista e grava
+        this.repositorio.delete(this.lista.get(index));
 
         //mostra o resultado
         edtResultado.setText(this.mostrarLista());
